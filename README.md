@@ -17,6 +17,16 @@ The login, profiles, history and admin pages talk to a Base44 backend. Without o
 
 Alternatively use the Base44 CLI: `npm install -g base44@latest`, then `base44 login`, `base44 link`, `base44 dev` (requires [Deno](https://docs.deno.com/runtime/getting_started/installation/)). Local entity data is in-memory only.
 
+## Neon database (analysis sessions)
+
+Saved analysis sessions and reports are stored in Neon Postgres through the Vercel function `api/neon-sessions.js`. Login, profiles and the activity log still use Base44.
+
+1. In the Neon SQL Editor run `db/neon-schema.sql`.
+2. In Vercel, add the environment variable `DATABASE_URL` (Neon connection string) for Production and Preview, then redeploy.
+3. The function verifies each request with the user's Base44 token, so users only see their own sessions (admins can see all).
+
+The Vite dev server does not run `/api` functions; test on a Vercel preview deployment or with `vercel dev`.
+
 ## Scripts
 
 - `npm run dev` – start the dev server
