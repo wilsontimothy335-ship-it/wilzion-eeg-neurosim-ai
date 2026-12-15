@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Download, Search, Trash2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { logActivity } from "@/lib/activity";
+import { neonSessions } from "@/lib/neonSessions";
 import { STATE_META } from "./neuro/lib/neuro-utils";
 
 function downloadJSON(data, filename) {
@@ -32,8 +33,12 @@ export default function DatabaseSection() {
     setMyId(me.id);
     setIsAdmin(me.role === "admin");
     setLoading(true);
-    const s = await base44.entities.AnalysisSession.list("-created_date", 500);
-    setSessions(s);
+    try {
+      setSessions(await neonSessions.list({ all: me.role === "admin", order: "desc" }));
+    } catch (e) {
+      console.error("Could not load reports from Neon:", e);
+      setSessions([]);
+    }
     try {
       const u = await base44.entities.User.list();
       setUsers(u);
@@ -61,14 +66,14 @@ export default function DatabaseSection() {
   );
 
   async function deleteReport(id, name) {
-    await base44.entities.AnalysisSession.delete(id);
+    await neonSessions.remove(id);
     setSessions((prev) => prev.filter((s) => s.id !== id));
     logActivity("report_delete", `Deleted report of ${name || "Anonymous"}`);
   }
 
   async function deleteAllReports() {
     if (!window.confirm(`Delete all ${sessions.length} report(s)? This cannot be undone.`)) return;
-    await base44.entities.AnalysisSession.deleteMany({});
+    await neonSessions.removeAll();
     setSessions([]);
     logActivity("report_delete_all", `Deleted all ${sessions.length} report(s)`);
   }

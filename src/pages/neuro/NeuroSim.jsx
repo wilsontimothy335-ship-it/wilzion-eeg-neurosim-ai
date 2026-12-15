@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { logActivity } from "@/lib/activity";
+import { neonSessions } from "@/lib/neonSessions";
 import { SCENARIOS, drawWave } from "./lib/neuro-utils";
 import DetectorTab from "./components/DetectorTab";
 import HistoryTab from "./components/HistoryTab";
@@ -54,8 +55,12 @@ export default function NeuroSim() {
         setSubjectProfile(profiles[0]);
         setPatientName(profiles[0].full_name || "");
       }
-      const saved = await base44.entities.AnalysisSession.filter({ created_by_id: me.id });
-      setSessions(saved.map(mapSession));
+      try {
+        const saved = await neonSessions.list({ order: "asc" });
+        setSessions(saved.map(mapSession));
+      } catch (e) {
+        console.error("Could not load sessions from Neon:", e);
+      }
     })();
   }, []);
 
@@ -99,7 +104,7 @@ export default function NeuroSim() {
 
       setResult(res);
       const date = new Date();
-      const record = await base44.entities.AnalysisSession.create({
+      const record = await neonSessions.create({
         state: res.state,
         summary: res.summary,
         recommendation: res.recommendation,
